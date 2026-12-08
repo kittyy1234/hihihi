@@ -95,11 +95,11 @@ local library = {
 	menu_visible = true,
 }
 
-library.mobile = uis.TouchEnabled and not uis.MouseEnabled and not uis.KeyboardEnabled
-library.scale = library.mobile and 0.85 or 1
+library.mobile = false
+library.scale = 1
 
 function library:unscale(value)
-	return library.mobile and (value / library.scale) or value
+	return value
 end
 
 local flags = library.flags
@@ -232,29 +232,33 @@ end
 library.font = Font.fromEnum(Enum.Font.Code)
 
 pcall(function()
-	if not isfolder("Domified") then
-		makefolder("Domified")
+	if not isfolder("Domified") then makefolder("Domified") end
+	if not isfolder("Domified/fonts") then makefolder("Domified/fonts") end
+
+	local ttf = "Domified/fonts/fs-tahoma-8px.ttf"
+	local json = "Domified/fonts/SmallestPixel7.json"
+
+	local ok, data = pcall(function()
+		if isfile(ttf) and #readfile(ttf) > 1000 then
+			return readfile(ttf)
+		end
+		return game:HttpGet("https://github.com/weasely111/beta/raw/refs/heads/main/fs-tahoma-8px.ttf")
+	end)
+
+	if ok and data and #data > 1000 then
+		writefile(ttf, data)
+		local asset = getcustomasset(ttf)
+		writefile(json, http_service:JSONEncode({
+			name = "SmallestPixel7",
+			faces = {{
+				name = "Regular",
+				weight = 400,
+				style = "normal",
+				assetId = asset
+			}}
+		}))
+		library.font = Font.new(getcustomasset(json), Enum.FontWeight.Regular)
 	end
-	if not isfolder("Domified/fonts") then
-		makefolder("Domified/fonts")
-	end
-	local ttf_path = "Domified/fonts/fs-tahoma-8px.ttf"
-	local json_path = "Domified/fonts/SmallestPixel7.json"
-	if not isfile(ttf_path) or #readfile(ttf_path) < 1000 then
-		writefile(ttf_path, game:HttpGet("https://github.com/weasely111/beta/raw/refs/heads/main/fs-tahoma-8px.ttf"))
-	end
-	local asset = getcustomasset(ttf_path)
-	local face = {
-		name = "SmallestPixel7",
-		faces = {{
-			name = "Regular",
-			weight = 400,
-			style = "normal",
-			assetId = asset
-		}}
-	}
-	writefile(json_path, http_service:JSONEncode(face))
-	library.font = Font.new(getcustomasset(json_path), Enum.FontWeight.Regular)
 end)
 
 function library:hoverify(hover, parent)
@@ -887,51 +891,11 @@ function library:window(properties)
 	if not cfg.name then cfg.name = properties and (properties.name or properties.Name) or "domified" end
 	cfg.left = properties and (properties.left or properties.Left) or "V2"
 	cfg.right = properties and (properties.right or properties.Right) or "HC"
-	local opened = {}
 	library.cache = library:create("ScreenGui", {
 		Enabled = false,
 		Parent = gethui(),
 		Name = ""
 	})
-	function window.set_menu_visibility(bool)
-		window.opened = bool
-		library.menu_visible = bool
-		if bool then
-			items.main_holder.Visible = true
-			tween_service:Create(items.main_holder, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {GroupTransparency = 0}):Play()
-			for _, gui in opened do
-				gui.Enabled = true
-			end
-			opened = {}
-		else
-			tween_service:Create(items.main_holder, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {GroupTransparency = 1}):Play()
-			for _, gui in library.guis do
-				if gui.Enabled and gui ~= items.sgui and gui ~= tooltip_sgui then
-					table.insert(opened, gui)
-				end
-			end
-			task.delay(0.25, function()
-				if not window.opened then
-					items.main_holder.Visible = false
-					for _, gui in opened do
-						gui.Enabled = false
-					end
-					opened = {}
-				end
-			end)
-		end
-		sgui.Enabled = true
-		tooltip_sgui.Enabled = true
-		library.cache.Enabled = false
-		for _, tooltip in tooltip_sgui:GetChildren() do
-			tooltip.Visible = false
-		end
-		if library.current_element_open then
-			library.current_element_open.set_visible(false)
-			library.current_element_open.open = false
-			library.current_element_open = nil
-		end
-	end
 	local main_window = library:panel({
 		name = properties and properties.name or "Domified",
 		left = properties and (properties.left or properties.Left) or "V1",
@@ -942,7 +906,33 @@ function library:window(properties)
 	})
 	local items = main_window.items
 	window._panel_sgui = items.sgui
-	window._main_holder = items.main_holder or items.window_holder or items.sgui
+	window._main_holder = items.main_holder
+	function window.set_menu_visibility(bool)
+		window.opened = bool
+		library.menu_visible = bool
+		local main = window._main_holder
+		if not main or not main.Parent then return end
+		if bool then
+			main.Visible = true
+			tween_service:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				GroupTransparency = 0
+			}):Play()
+		else
+			tween_service:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+				GroupTransparency = 1
+			}):Play()
+			task.delay(0.25, function()
+				if not window.opened and main and main.Parent then
+					main.Visible = false
+				end
+			end)
+		end
+		if library.current_element_open then
+			library.current_element_open.set_visible(false)
+			library.current_element_open.open = false
+			library.current_element_open = nil
+		end
+	end
 	library:connection(uis.InputBegan, function(input, gpe)
 		if gpe then return end
 		local key = input.KeyCode ~= Enum.KeyCode.Unknown and input.KeyCode or input.UserInputType
