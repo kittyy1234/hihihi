@@ -1,4 +1,5 @@
---// :3
+--// loll 
+
 local uis = cloneref(game:GetService("UserInputService"))
 local players = cloneref(game:GetService("Players"))
 local ws = cloneref(game:GetService("Workspace"))
@@ -230,37 +231,49 @@ for _, path in next, library.folders do
 	makefolder(library.directory .. path)
 end
 
-library.font = Font.fromEnum(Enum.Font.Code)
+library.pixel_font = false
+library.font = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Medium)
 
-pcall(function()
-	if not isfolder("Domified") then makefolder("Domified") end
-	if not isfolder("Domified/fonts") then makefolder("Domified/fonts") end
+local pixel_loaded = false
 
-	local ttf = "Domified/fonts/fs-tahoma-8px.ttf"
-	local json = "Domified/fonts/SmallestPixel7.json"
+if library.pixel_font then
+	pcall(function()
+		local ttf = "Domified/fonts/fs-tahoma-8px.ttf"
+		local json = "Domified/fonts/SmallestPixel7.json"
 
-	local ok, data = pcall(function()
-		if isfile(ttf) and #readfile(ttf) > 1000 then
-			return readfile(ttf)
+		local ok, data = pcall(function()
+			if isfile(ttf) and #readfile(ttf) > 1000 then
+				return readfile(ttf)
+			end
+			return game:HttpGet("https://github.com/weasely111/beta/raw/refs/heads/main/fs-tahoma-8px.ttf")
+		end)
+
+		if ok and data and #data > 1000 then
+			writefile(ttf, data)
+			local asset = getcustomasset(ttf)
+			writefile(json, http_service:JSONEncode({
+				name = "SmallestPixel7",
+				faces = {{
+					name = "Regular",
+					weight = 400,
+					style = "normal",
+					assetId = asset
+				}}
+			}))
+			library.font = Font.new(getcustomasset(json), Enum.FontWeight.Regular)
+			pixel_loaded = true
 		end
-		return game:HttpGet("https://github.com/weasely111/beta/raw/refs/heads/main/fs-tahoma-8px.ttf")
 	end)
+end
 
-	if ok and data and #data > 1000 then
-		writefile(ttf, data)
-		local asset = getcustomasset(ttf)
-		writefile(json, http_service:JSONEncode({
-			name = "SmallestPixel7",
-			faces = {{
-				name = "Regular",
-				weight = 400,
-				style = "normal",
-				assetId = asset
-			}}
-		}))
-		library.font = Font.new(getcustomasset(json), Enum.FontWeight.Regular)
+library.pixel_font = pixel_loaded
+
+function library:ts(size)
+	if library.pixel_font then
+		return max(8, size)
 	end
-end)
+	return size + 4
+end
 
 function library:hoverify(hover, parent)
 	local hover_instance = library:create("Frame", {
@@ -638,7 +651,7 @@ function library:tool_tip(options)
 			Position = dim2(0, 0, 0, -1),
 			BorderSizePixel = 0,
 			AutomaticSize = Enum.AutomaticSize.X,
-			TextSize = 7,
+			TextSize = library:ts(7),
 			BackgroundColor3 = rgb(255, 255, 255)
 		})
 		library:create("UIStroke", {
@@ -711,7 +724,7 @@ function library:panel(options)
 		TextXAlignment = Enum.TextXAlignment.Right,
 		AutomaticSize = Enum.AutomaticSize.XY,
 		TextColor3 = themes.preset.text,
-		TextSize = 8,
+		TextSize = library:ts(8),
 		ZIndex = 100,
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
@@ -763,7 +776,7 @@ function library:panel(options)
 		Position = dim2(0, 4, 0, 6),
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.XY,
-		TextSize = 8,
+		TextSize = library:ts(8),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {Parent = items.left_tag, LineJoinMode = Enum.LineJoinMode.Miter})
@@ -779,7 +792,7 @@ function library:panel(options)
 		Position = dim2(0.5, 0, 0, 6),
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.XY,
-		TextSize = 8,
+		TextSize = library:ts(8),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:apply_theme(items.text, "accent", "TextColor3")
@@ -800,7 +813,7 @@ function library:panel(options)
 		Position = dim2(1, -20, 0, 6),
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.XY,
-		TextSize = 8,
+		TextSize = library:ts(8),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {Parent = items.right_tag, LineJoinMode = Enum.LineJoinMode.Miter})
@@ -908,26 +921,33 @@ function library:window(properties)
 	local items = main_window.items
 	window._panel_sgui = items.sgui
 	window._main_holder = items.main_holder
+	local fade_token = 0
 	function window.set_menu_visibility(bool)
 		window.opened = bool
 		library.menu_visible = bool
 		local main = window._main_holder
 		if not main or not main.Parent then return end
+		fade_token = fade_token + 1
+		local token = fade_token
+		if window._fade then
+			window._fade:Cancel()
+		end
 		if bool then
 			main.Visible = true
-			tween_service:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			window._fade = tween_service:Create(main, TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out), {
 				GroupTransparency = 0
-			}):Play()
+			})
 		else
-			tween_service:Create(main, TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+			window._fade = tween_service:Create(main, TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.In), {
 				GroupTransparency = 1
-			}):Play()
-			task.delay(0.25, function()
-				if not window.opened and main and main.Parent then
+			})
+			window._fade.Completed:Connect(function()
+				if token == fade_token and not window.opened and main.Parent then
 					main.Visible = false
 				end
 			end)
 		end
+		window._fade:Play()
 		if library.current_element_open then
 			library.current_element_open.set_visible(false)
 			library.current_element_open.open = false
@@ -1044,7 +1064,7 @@ function library:tab(options)
 		BorderSizePixel = 0,
 		Size = dim2(1, 0, 0, 30),
 		ZIndex = 5,
-		TextSize = 8,
+		TextSize = library:ts(8),
 		BackgroundColor3 = themes.preset.outline,
 		AutoButtonColor = false
 	})
@@ -1089,7 +1109,7 @@ function library:tab(options)
 		BorderSizePixel = 0,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextTruncate = Enum.TextTruncate.AtEnd,
-		TextSize = 8,
+		TextSize = library:ts(8),
 		ZIndex = 5,
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
@@ -1284,7 +1304,7 @@ function library:create_section(options)
 		FontFace = library.font,
 		Text = title,
 		TextColor3 = themes.preset.text,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundTransparency = 1,
 		Size = dim2(1, -8, 1, 0),
 		Position = dim2(0, 4, 0, 0),
@@ -1350,7 +1370,7 @@ function library:toggle(options)
 		BackgroundTransparency = 1,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		AutoButtonColor = false,
 		ClipsDescendants = false,
 		BackgroundColor3 = rgb(255, 255, 255)
@@ -1402,7 +1422,7 @@ function library:toggle(options)
 		Size = dim2(0, 0, 1, 0),
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.X,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		ZIndex = 10,
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
@@ -1529,7 +1549,7 @@ function library:slider(options)
 			FontFace = library.font,
 			Text = cfg.name,
 			TextColor3 = themes.preset.text,
-			TextSize = 6,
+			TextSize = library:ts(6),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = dim2(1, 0, 0, 13),
@@ -1603,7 +1623,7 @@ function library:slider(options)
 		FontFace = library.font,
 		Text = "",
 		TextColor3 = themes.preset.text,
-		TextSize = 6,
+		TextSize = library:ts(6),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = dim2(1, 0, 1, 0),
@@ -1669,7 +1689,7 @@ function library:dropdown(options)
 			FontFace = library.font,
 			Text = cfg.name,
 			TextColor3 = themes.preset.text,
-			TextSize = 7,
+			TextSize = library:ts(7),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Size = dim2(1, 0, 0, 13),
@@ -1726,7 +1746,7 @@ function library:dropdown(options)
 		FontFace = library.font,
 		Text = tostring(cfg.default),
 		TextColor3 = themes.preset.text,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = dim2(1, -18, 1, 0),
@@ -1740,7 +1760,7 @@ function library:dropdown(options)
 		FontFace = library.font,
 		Text = "+",
 		TextColor3 = themes.preset.text,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = dim2(0, 14, 1, 0),
@@ -1842,7 +1862,7 @@ function library:dropdown(options)
 				BorderSizePixel = 0,
 				TextWrapped = true,
 				AutomaticSize = Enum.AutomaticSize.Y,
-				TextSize = 7,
+				TextSize = library:ts(7),
 				TextXAlignment = Enum.TextXAlignment.Left,
 				ZIndex = 2,
 				Text = v,
@@ -2048,7 +2068,7 @@ function library:colorpicker(options)
 		Position = dim2(0, 7, 0, 5),
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.XY,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {
@@ -2463,7 +2483,7 @@ function library:keybind(options)
 		binding = false,
 	}
 	local key_name = get_key_name(cfg.key)
-	local btn_width = math.max(24, #key_name * 7 + 12)
+	local btn_width = math.max(24, #key_name * 8 + 12)
 	local outline = library:create("TextButton", {
 		Parent = parent,
 		Name = "keybind",
@@ -2512,7 +2532,7 @@ function library:keybind(options)
 		FontFace = library.font,
 		Text = string.lower(key_name),
 		TextColor3 = themes.preset.text,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Size = dim2(1, 0, 1, 0),
@@ -2693,7 +2713,7 @@ function library:button(options)
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		BorderSizePixel = 0,
 		FontFace = library.font,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {
@@ -2729,7 +2749,7 @@ function library:label(options)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {
@@ -2757,7 +2777,7 @@ function library:label(options)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		BorderSizePixel = 0,
 		AutomaticSize = Enum.AutomaticSize.Y,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {
@@ -2792,7 +2812,7 @@ function library:textbox(options)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIPadding", {
@@ -2854,7 +2874,7 @@ function library:textbox(options)
 		PlaceholderText = cfg.placeholder,
 		ClearTextOnFocus = false,
 		ZIndex = 3,
-		TextSize = 7,
+		TextSize = library:ts(7),
 		BackgroundColor3 = rgb(255, 255, 255)
 	})
 	library:create("UIStroke", {
