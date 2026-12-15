@@ -3973,7 +3973,7 @@ function library:configurations(options)
 		end
 
 		setclipboard(content)
-		status(name and name ~= "" and ("Exported " .. name) or "Exported current settings")
+		status(name and name ~= "" and ("Exported " .. name) or "Exported")
 	end})
 
 	cfg.list = list
