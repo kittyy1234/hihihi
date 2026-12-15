@@ -1,3 +1,4 @@
+--// :3 
 local uis = cloneref(game:GetService("UserInputService"))
 local players = cloneref(game:GetService("Players"))
 local ws = cloneref(game:GetService("Workspace"))
@@ -65,7 +66,6 @@ local concat = table.concat
 local library = {
 	directory = "Domified",
 	folders = {
-		"/fonts",
 		"/configs",
 		"/images",
 		"/Font"
@@ -95,6 +95,7 @@ local library = {
 
 	display_orders = 0,
 	ignore_flags = {},
+	checkboxes = {},
 	contrast_top = rgb(31, 34, 44),
 	contrast_bottom = rgb(21, 23, 30)
 }
@@ -103,6 +104,11 @@ library.mobile = uis.TouchEnabled and not uis.MouseEnabled
 library.scale = library.mobile and 0.72 or 1
 library.menu_key = Enum.KeyCode.RightShift
 library.binding = false
+library.checkbox_color = rgb(195, 200, 215)
+library.checkbox_ramp = rgbseq{
+	rgbkey(0, rgb(195, 200, 215)),
+	rgbkey(1, rgb(120, 125, 145))
+}
 
 function library:unscale(value)
 	return library.mobile and (value / library.scale) or value
@@ -239,12 +245,23 @@ end
 library.font = Font.fromEnum(Enum.Font.Code)
 
 pcall(function()
-	local fontid = "esp_font.ttf"
+	local fontid = library.directory .. "/Font/esp_font.ttf"
+	local fontfile = library.directory .. "/Font/esp_font.font"
+
+	pcall(function()
+		if isfile("esp_font.ttf") then
+			delfile("esp_font.ttf")
+		end
+		if isfile("esp_font.font") then
+			delfile("esp_font.font")
+		end
+	end)
+
 	if not isfile(fontid) then
 		writefile(fontid, game:HttpGet("https://github.com/i77lhm/storage/raw/refs/heads/main/fonts/smallest_pixel-7.ttf"))
 	end
-	if isfile("esp_font.font") then
-		delfile("esp_font.font")
+	if isfile(fontfile) then
+		delfile(fontfile)
 	end
 	local fontdata = {
 		name = "ESPFont",
@@ -255,8 +272,8 @@ pcall(function()
 			assetId = getcustomasset(fontid)
 		}}
 	}
-	writefile("esp_font.font", http_service:JSONEncode(fontdata))
-	library.font = Font.new(getcustomasset("esp_font.font"))
+	writefile(fontfile, http_service:JSONEncode(fontdata))
+	library.font = Font.new(getcustomasset(fontfile))
 end)
 
 function library:ts(size)
@@ -447,6 +464,19 @@ function library:update_theme(theme, color)
 	end
 
 	themes.preset[theme] = color
+end
+
+function library:update_checkboxes(value)
+	local ramp = rgbseq(value, color(value.R * 0.615, value.G * 0.625, value.B * 0.674))
+
+	for _, gradient in next, library.checkboxes do
+		pcall(function()
+			gradient.Color = ramp
+		end)
+	end
+
+	library.checkbox_color = value
+	library.checkbox_ramp = ramp
 end
 
 function library:update_contrast(top, bottom)
@@ -1621,12 +1651,10 @@ function library:toggle(options)
 
 		local gradient = library:create("UIGradient", {
 			Parent = fill,
-			Color = rgbseq{
-				rgbkey(0, rgb(195, 200, 215)),
-				rgbkey(1, rgb(120, 125, 145))
-			},
+			Color = library.checkbox_ramp,
 			Rotation = 90
 		})
+		insert(library.checkboxes, gradient)
 
 	library:hoverify(toggle_holder, toggle)
 
@@ -3563,6 +3591,12 @@ function library:style(options)
 		end}
 	})
 
+	add("Checkboxes", {
+		{flag = "checkboxes", color = library.checkbox_color, callback = function(value)
+			library:update_checkboxes(value)
+		end}
+	})
+
 	return setmetatable(cfg, library)
 end
 
@@ -3761,7 +3795,7 @@ function library:configurations(options)
 	local list = self:listbox({height = options.height or 170})
 
 	local name_box = self:textbox({
-		placeholder = "Type here...",
+		placeholder = "Config Name",
 		flag = cfg.flag .. "_name",
 		save = false
 	})
@@ -3871,7 +3905,7 @@ function library:configurations(options)
 	end})
 
 	local paste_box = self:textbox({
-		placeholder = "Paste config here...",
+		placeholder = "Export Config",
 		flag = cfg.flag .. "_paste",
 		save = false
 	})
@@ -3891,9 +3925,16 @@ function library:configurations(options)
 
 		local name = clean(name_box.get())
 
+		if name == "" and type(decoded.__name) == "string" then
+			name = clean(decoded.__name)
+		end
+
 		if name == "" then
 			name = "imported"
 		end
+
+		decoded.__name = nil
+		text = http_service:JSONEncode(decoded)
 
 		local final = name
 		local index = 1
@@ -3918,11 +3959,21 @@ function library:configurations(options)
 		if name and isfile(path_for(name)) then
 			content = readfile(path_for(name))
 		else
+			name = clean(name_box.get())
 			content = library:get_config()
 		end
 
+		local success, decoded = pcall(http_service.JSONDecode, http_service, content)
+
+		if success and type(decoded) == "table" then
+			if name and name ~= "" then
+				decoded.__name = name
+			end
+			content = http_service:JSONEncode(decoded)
+		end
+
 		setclipboard(content)
-		status(name and ("Exported " .. name) or "Exported current settings")
+		status(name and name ~= "" and ("Exported " .. name) or "Exported current settings")
 	end})
 
 	cfg.list = list
