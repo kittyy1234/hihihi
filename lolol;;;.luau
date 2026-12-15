@@ -3841,11 +3841,11 @@ function library:configurations(options)
 		local name = clean(name_box.get())
 
 		if name == "" then
-			return status("Enter a config name")
+			return status("ru retard???")
 		end
 
 		if isfile(path_for(name)) then
-			return status("Config already exists")
+			return status("its alr there stupid.")
 		end
 
 		writefile(path_for(name), library:get_config())
@@ -3859,7 +3859,7 @@ function library:configurations(options)
 		local name = list.selected
 
 		if not name then
-			return status("Select a config")
+			return status("PICK A CONFIG RETARD????")
 		end
 
 		if isfile(path_for(name)) then
@@ -3876,13 +3876,13 @@ function library:configurations(options)
 		local name = list.selected
 
 		if not name or not isfile(path_for(name)) then
-			return status("Select a config")
+			return status("u havent even picked what to load stupid")
 		end
 
 		if library:load_config(readfile(path_for(name))) then
 			status("Loaded " .. name)
 		else
-			status("Invalid config file")
+			status("invalid?...")
 		end
 	end})
 
@@ -3890,7 +3890,7 @@ function library:configurations(options)
 		local name = list.selected
 
 		if not name then
-			return status("Select a config")
+			return status("Pick a FUCKING CONFIG")
 		end
 
 		writefile(path_for(name), library:get_config())
@@ -3920,7 +3920,7 @@ function library:configurations(options)
 		local success, decoded = pcall(http_service.JSONDecode, http_service, text)
 
 		if not success or type(decoded) ~= "table" then
-			return status("Invalid config")
+			return status("Invalid!??!")
 		end
 
 		local name = clean(name_box.get())
