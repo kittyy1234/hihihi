@@ -3795,7 +3795,7 @@ function library:configurations(options)
 	local list = self:listbox({height = options.height or 170})
 
 	local name_box = self:textbox({
-		placeholder = "Config Name",
+		placeholder = "Name of Config :)",
 		flag = cfg.flag .. "_name",
 		save = false
 	})
@@ -3905,7 +3905,7 @@ function library:configurations(options)
 	end})
 
 	local paste_box = self:textbox({
-		placeholder = "Export Config",
+		placeholder = "Export Config HERE!!!!!!!!! <---",
 		flag = cfg.flag .. "_paste",
 		save = false
 	})
