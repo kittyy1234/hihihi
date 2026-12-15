@@ -3795,7 +3795,7 @@ function library:configurations(options)
 	local list = self:listbox({height = options.height or 170})
 
 	local name_box = self:textbox({
-		placeholder = "Config Name",
+		placeholder = "Config Name :)",
 		flag = cfg.flag .. "_name",
 		save = false
 	})
@@ -3905,7 +3905,7 @@ function library:configurations(options)
 	end})
 
 	local paste_box = self:textbox({
-		placeholder = "Export Config",
+		placeholder = "Export Config HERE <----",
 		flag = cfg.flag .. "_paste",
 		save = false
 	})
@@ -3973,7 +3973,7 @@ function library:configurations(options)
 		end
 
 		setclipboard(content)
-		status(name and name ~= "" and ("Exported " .. name) or "Exported current settings")
+		status(name and name ~= "" and ("Exported " .. name) or "Exported")
 	end})
 
 	cfg.list = list
