@@ -3560,11 +3560,11 @@ function library:configurations(options)
 		local name = clean(name_box.get())
 
 		if name == "" then
-			return status("Enter a config name")
+			return status("name it?....")
 		end
 
 		if isfile(path_for(name)) then
-			return status("Config already exists")
+			return status("alr exists like slow?")
 		end
 
 		writefile(path_for(name), library:get_config(name))
@@ -3578,7 +3578,7 @@ function library:configurations(options)
 		local name = list.selected
 
 		if not name then
-			return status("Select a config")
+			return status("PICK A FUCKING CONFIG")
 		end
 
 		if isfile(path_for(name)) then
@@ -3601,7 +3601,7 @@ function library:configurations(options)
 		if library:load_config(readfile(path_for(name))) then
 			status("Loaded " .. name)
 		else
-			status("Invalid config file")
+			status("not valid sorry")
 		end
 	end)})
 
@@ -3609,7 +3609,7 @@ function library:configurations(options)
 		local name = list.selected
 
 		if not name then
-			return status("Select a config")
+			return status("pick a config?...")
 		end
 
 		writefile(path_for(name), library:get_config(name))
@@ -3624,7 +3624,7 @@ function library:configurations(options)
 	end)})
 
 	local paste_box = self:textbox({
-		placeholder = "Export Config",
+		placeholder = "Export Config :)",
 		flag = cfg.flag .. "_paste",
 		save = false
 	})
@@ -3637,13 +3637,13 @@ function library:configurations(options)
 		text = text:gsub("^%s+", ""):gsub("%s+$", "")
 
 		if text == "" then
-			return status("Paste a config first")
+			return status("ru stupid PASTE A FUCKING CONFIG??")
 		end
 
 		local decoded = decode(text)
 
 		if not decoded then
-			return status("Invalid config")
+			return status("Invalid RETARD")
 		end
 
 		local name = clean(name_box.get())
